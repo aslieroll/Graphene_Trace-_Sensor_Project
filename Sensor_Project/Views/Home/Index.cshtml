@@ -1,0 +1,39 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="text-center mt-5">
+    <h1 class="display-4">Welcome</h1>
+    <p class="lead">Graphene Trace Pressure Ulcer Prevention System</p>
+    <hr />
+
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-info mb-3">
+                <div class="card-header">Upload Data</div>
+                <div class="card-body">
+                    Upload the sensor data to the system and receive real-time analysis.
+                    <p class="card-text">.</p>
+                    <a asp-controller="Pressure" asp-action="Upload" class="btn btn-light">Upload</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-success mb-3">
+                <div class="card-header">Data Monitoring</div>
+                <div class="card-body">
+                    <p class="card-text"> Review past measurements, PPI values and risk analyses.</p>
+                    <a asp-controller="Pressure" asp-action="Index" class="btn btn-light">Review</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-warning mb-3">
+                <div class="card-header">State</div>
+                <div class="card-body">
+                    <p class="card-text">The system is active and operational. Your role: <strong>@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</strong></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

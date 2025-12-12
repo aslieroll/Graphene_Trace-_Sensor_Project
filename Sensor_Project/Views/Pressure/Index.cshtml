@@ -1,0 +1,215 @@
+﻿@model IEnumerable<Sensor_Project.Models.PressureFrame>
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="container-fluid mt-3">
+    <div class="row mb-4 align-items-center">
+        <div class="col-md-8">
+            <h2>📊 Sensor Analysis Panel</h2>
+            <p class="text-muted mb-0">Real-time pressure monitoring, risk analysis and patient history.</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group" role="group" aria-label="Time Filter">
+                <button type="button" class="btn btn-outline-primary" onclick="loadChart('1h')">1 Hour</button>
+                <button type="button" class="btn btn-outline-primary" onclick="loadChart('6h')">6 Hour</button>
+                <button type="button" class="btn btn-outline-primary" onclick="loadChart('24h')">24 Hour</button>
+                <button type="button" class="btn btn-outline-primary active" onclick="loadChart('all')">All</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-primary mb-3 h-100">
+                <div class="card-header">Avarage Pressure (PPI)</div>
+                <div class="card-body">
+                    <h3 class="card-title">@ViewBag.AvgPPI</h3>
+                    <p class="card-text">
+                        Compared to yesterday:
+                        @if (ViewBag.PPIChange > 0)
+                        {
+                            <span class="badge bg-danger">▲ %@ViewBag.PPIChange Increase</span>
+                        }
+                        else if (ViewBag.PPIChange < 0)
+                        {
+
+                            <span class="badge bg-success">▼ %@ViewBag.PPIChange Decrease</span>
+                        }
+                        else
+                        {
+
+                            <span>No change</span>
+                        }
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-success mb-3 h-100">
+                <div class="card-header">Average Contact Area</div>
+                <div class="card-body">
+                    <h3 class="card-title">%@ViewBag.AvgArea</h3>
+                    <p class="card-text">Surface coverage ratio.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-danger mb-3 h-100">
+                <div class="card-header">High-Risk Records</div>
+                <div class="card-body">
+                    <h3 class="card-title">@Model.Count(x => x.HasHighPressureWarning)</h3>
+                    <p class="card-text">Total high pressure warning.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-light">
+            <i class="bi bi-graph-up"></i>  Pressure Change Over Time
+        </div>
+        <div class="card-body">
+            <canvas id="pressureChart" height="80"></canvas>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-light">Detailed Data List</div>
+        <div class="card-body p-0">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Patient</th>
+                        <th>Time</th>
+                        <th>PPI (Pressure)</th>
+                        <th>Contact %</th>
+                        <th>State</th>
+                        <th style="width: 30%">Clinician's Comment</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr class="@(item.HasHighPressureWarning ? "table-danger" : "")">
+                            <td>@(item.User?.FullName ?? "Unknown")</td>
+
+                            <td>@item.Timestamp.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>@item.PeakPressureIndex</td>
+                            <td>%@item.ContactAreaPercent</td>
+
+                            <td>
+                                @if (item.HasHighPressureWarning)
+                                {
+                                    <span class="badge bg-danger">CRİTİCAL</span>
+                                    <small class="d-block text-danger">@item.WarningMessage</small>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">NORMAL</span>
+                                }
+                            </td>
+
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.ClinicianComment))
+                                {
+                                    <div class="alert alert-light border p-2 mb-0">
+                                        <strong>Dr. Note:</strong> @item.ClinicianComment <br />
+                                        <small class="text-muted" style="font-size:0.8em">@item.CommentDate</small>
+                                    </div>
+                                }
+                                else if (User.IsInRole("Clinician"))
+                                {
+                                    <form asp-action="AddComment" asp-controller="Pressure" method="post" class="input-group input-group-sm">
+                                        <input type="hidden" name="frameId" value="@item.Id" />
+                                        <input type="text" name="comment" class="form-control" placeholder="Add note..." required />
+                                        <button type="submit" class="btn btn-primary">Save</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="text-muted font-italic">- No comments yet -</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let myChart = null;
+
+    function loadChart(period) {
+        // Update button colours
+        document.querySelectorAll('.btn-group .btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+
+        // Fetch the data
+        fetch('/Pressure/GetChartData?period=' + period)
+            .then(response => response.json())
+            .then(data => {
+                const ctx = document.getElementById('pressureChart').getContext('2d');
+
+                if (myChart) myChart.destroy();
+
+                myChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.map(d => d.time),
+                        datasets: [
+                            {
+                                label: 'PPI (Pressure)',
+                                data: data.map(d => d.ppi),
+                                borderColor: 'rgba(220, 53, 69, 1)', // Red
+                                backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3,
+                                fill: true,
+                                yAxisID: 'y'
+                            },
+                            {
+                                label: 'Contact Area (%)',
+                                data: data.map(d => d.area),
+                                borderColor: 'rgba(25, 135, 84, 1)', // Green
+                                backgroundColor: 'transparent',
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                tension: 0.3,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { position: 'top' },
+                        },
+                        scales: {
+                            y: {
+                                type: 'linear', display: true, position: 'left',
+                                title: { display: true, text: 'Pressure value' }
+                            },
+                            y1: {
+                                type: 'linear', display: true, position: 'right',
+                                title: { display: true, text: 'Area (%)' },
+                                grid: { drawOnChartArea: false },
+                                min: 0, max: 100
+                            }
+                        }
+                    }
+                });
+            });
+    }
+
+    // Load the ‘All’ graph when the page first loads
+    document.addEventListener("DOMContentLoaded", function() {
+          // Perform a virtual click on the last button (All)
+        document.querySelector('.btn-group .btn:last-child').click();
+    });
+</script>

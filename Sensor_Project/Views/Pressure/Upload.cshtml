@@ -1,0 +1,37 @@
+﻿@page
+@model Sensor_Project.Views.Pressure.UploadModel
+@{
+}
+<h2>Upload New Sensor Data</h2>
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Error</div>
+        }
+
+        <form asp-action="Upload" enctype="multipart/form-data" method="post">
+            <div class="mb-3">
+                <label class="form-label">Select CSV File</label>
+
+                <div class="input-group">
+                    <input type="file" name="file" id="realFileInput" accept=".csv,.txt" style="display: none;"
+                           onchange="if(this.files.length > 0) document.getElementById('fileNameShow').value = this.files[0].name;" required />
+
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('realFileInput').click();">
+                        Choose File
+                    </button>
+
+                    <input type="text" id="fileNameShow" class="form-control" placeholder="No file chosen" readonly
+                           onclick="document.getElementById('realFileInput').click();" style="cursor: pointer; background-color: white;">
+                </div>
+
+                <div class="form-text">The file content must contain numbers separated by commas, semicolons or spaces.</div>
+            </div>
+            <button type="submit" class="btn btn-success">Analyse and Upload</button>
+            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
