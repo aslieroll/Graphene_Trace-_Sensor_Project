@@ -1,0 +1,62 @@
+﻿@model List<Sensor_Project.Models.Message>
+
+<div class="container mt-4">
+    <h2>Doctor-Patient Communication Thread</h2>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">Conversation History</div>
+                <div class="card-body" style="height: 400px; overflow-y: scroll;">
+                    @if (Model.Count == 0)
+                    {
+                        <p class="text-muted">No messages yet.</p>
+                    }
+                    else
+                    {
+                        foreach (var msg in Model)
+                        {
+                            // Mesaj benden mi başkasından mı?
+                            bool isMe = msg.SenderId == ViewBag.CurrentUserId;
+                            string align = isMe ? "text-end" : "text-start";
+                            string color = isMe ? "alert-success" : "alert-secondary";
+
+                            <div class="@align mb-2">
+                                <span class="badge bg-dark">@msg.Sender.FullName</span>
+                                <div class="alert @color d-inline-block p-2 mt-1">
+                                    @msg.Content
+                                </div>
+                                <br />
+                                <small class="text-muted" style="font-size: 10px;">@msg.Timestamp.ToString("HH:mm")</small>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">Send New Message</div>
+                <div class="card-body">
+                    <form asp-action="Send" method="post">
+                        <div class="mb-3">
+                            <label>Select Receiver:</label>
+                            <select name="receiverId" class="form-control">
+                                @foreach (var user in ViewBag.Users)
+                                {
+                                    <option value="@user.Id">@user.FullName (@user.Role)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label>Message:</label>
+                            <textarea name="content" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Send Message</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
